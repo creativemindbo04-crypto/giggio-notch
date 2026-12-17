@@ -1,8 +1,12 @@
 {
-    "versione":  "2026.12.17.1323",
+    "versione":  "2026.12.17.1329",
     "installatore":  1,
-    "note":  "Prima versione su GitHub: aggiornamento automatico, icona del notch",
+    "note":  "Aggiornamento automatico da GitHub, icona del notch",
     "file":  [
+                 {
+                     "percorso":  "Giggio Notch/aggiorna.js",
+                     "sha256":  "8f16fed27592a2f05fe75a252a80877f62a1cfa5905b2e08a64689d9fe1e07ec"
+                 },
                  {
                      "percorso":  "Giggio Notch/app.js",
                      "sha256":  "4cbcdf9e7b3e834ec45ffbb5d594bcd959e5a3418632b1bd0bc3068729af5995"
@@ -25,7 +29,7 @@
                  },
                  {
                      "percorso":  "Giggio Notch/main.js",
-                     "sha256":  "305193adbf6d8f4583b15b30884c9f079da089e0bb769cf6a7ba081100c08d51"
+                     "sha256":  "66942965e83c4fae026d035c43d548eaca33ddfe95d17262fa5929a956b620cf"
                  },
                  {
                      "percorso":  "Giggio Notch/musica.ps1",

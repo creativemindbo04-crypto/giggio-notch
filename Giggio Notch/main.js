@@ -687,60 +687,26 @@ function avviaServer() {
 
 // ---------- aggiornamento automatico da GitHub ----------
 // Solo sui PC dove il notch e stato installato col pacchetto (c'e versione.json). Sul PC di sviluppo non c'e: niente aggiornamenti.
-const GITHUB_RAW = 'https://raw.githubusercontent.com/creativemindbo04-crypto/giggio-notch/main/';
-const GITHUB_PAGINA = 'https://github.com/creativemindbo04-crypto/giggio-notch/releases/latest';
-const BASE_INSTALLAZIONE = path.join(__dirname, '..');            // contiene "Giggio Notch" e "Giggio Cerca"
-const FILE_VERSIONE = path.join(__dirname, 'versione.json');
-const NON_TOCCARE = /(^|\/)(config\.json|impostazioni\.txt)$/i;  // impostazioni di chi usa il notch
-function confrontaVersioni(a, b) {
-  const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
-  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; }
-  return 0;
-}
-const hashFile = buf => require('crypto').createHash('sha256').update(buf).digest('hex');
+// La logica sta in aggiorna.js (si prova anche da sola con node).
 let aggiornando = false, avvisatoInstallatore = '';
 async function controllaAggiornamento() {
-  if (aggiornando || !fs.existsSync(FILE_VERSIONE)) return;
+  if (aggiornando) return;
   aggiornando = true;
   try {
-    const locale = JSON.parse(fs.readFileSync(FILE_VERSIONE, 'utf8'));
-    const r = await fetch(GITHUB_RAW + 'versione.json?t=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) return;
-    const remota = await r.json();
-    if (confrontaVersioni(remota.versione, locale.versione) <= 0) return;
-    // parti che toccano Windows (motore, sensori, Indice): serve rifare INSTALLA.bat
-    if (confrontaVersioni(remota.installatore || 0, locale.installatore || 0) > 0) {
-      if (avvisatoInstallatore !== remota.versione) {
-        avvisatoInstallatore = remota.versione;
-        notifica('⬆️ Giggio Notch ' + remota.versione, 'Questo aggiornamento va installato a mano: scarica lo zip da GitHub ed esegui INSTALLA.bat (clic qui).');
-        shell.openExternal(GITHUB_PAGINA);
-      }
-      return;
+    const r = await require('./aggiorna.js').aggiorna(__dirname);
+    if (r.stato === 'installatore' && avvisatoInstallatore !== r.versione) {
+      avvisatoInstallatore = r.versione;
+      notifica('⬆️ Giggio Notch ' + r.versione, 'Questo aggiornamento va installato a mano: scarica lo zip da GitHub ed esegui INSTALLA.bat.');
+      shell.openExternal(r.pagina);
     }
-    // scarica solo i file cambiati e controlla che siano identici a quelli pubblicati
-    const nuovi = [];
-    for (const f of remota.file || []) {
-      const rel = String(f.percorso || '');
-      if (!/^Giggio (Notch|Cerca)\/[\w .\/-]+$/.test(rel) || rel.includes('..') || NON_TOCCARE.test(rel)) continue;
-      const dove = path.join(BASE_INSTALLAZIONE, ...rel.split('/'));
-      if (fs.existsSync(dove) && hashFile(fs.readFileSync(dove)) === f.sha256) continue;
-      const d = await fetch(GITHUB_RAW + rel.split('/').map(encodeURIComponent).join('/') + '?t=' + Date.now(), { cache: 'no-store' });
-      if (!d.ok) throw new Error('download ' + rel + ' ' + d.status);
-      const buf = Buffer.from(await d.arrayBuffer());
-      if (hashFile(buf) !== f.sha256) throw new Error('file diverso da quello pubblicato: ' + rel);
-      nuovi.push({ dove, buf });
+    if (r.stato === 'aggiornato') {
+      notifica('⬆️ Giggio Notch aggiornato', 'Versione ' + r.versione + (r.note ? ': ' + r.note : ''), true);
+      setTimeout(() => { app.relaunch(); app.quit(); }, 2500);
     }
-    // tutto scaricato e verificato: solo ora si sostituisce (prima in .nuovo, poi rinomina)
-    for (const n of nuovi) { fs.mkdirSync(path.dirname(n.dove), { recursive: true }); fs.writeFileSync(n.dove + '.nuovo', n.buf); }
-    for (const n of nuovi) fs.renameSync(n.dove + '.nuovo', n.dove);
-    fs.writeFileSync(FILE_VERSIONE, JSON.stringify({ versione: remota.versione, installatore: locale.installatore || remota.installatore || 0 }, null, 2));
-    notifica('⬆️ Giggio Notch aggiornato', 'Versione ' + remota.versione + (remota.note ? ': ' + remota.note : ''), true);
-    setTimeout(() => { app.relaunch(); app.quit(); }, 2500);
   } catch (e) {
     try { fs.appendFileSync(path.join(DATI(), 'aggiornamenti.log'), new Date().toISOString() + ' ' + e.message + '\n'); } catch {}
   } finally { aggiornando = false; }
 }
-
 // ---------- avvio ----------
 app.whenReady().then(() => {
   creaFinestra(); creaTray(); avviaServer(); avviaMusica(); setTimeout(aggiornaCalendario, 3000); setTimeout(avviaCerca, 4000);
