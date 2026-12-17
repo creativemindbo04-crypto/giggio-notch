@@ -1,0 +1,28 @@
+GIGGIO NOTCH + GIGGIO CERCA
+===========================
+
+Il notch in alto al centro dello schermo: musica, file, app e siti preferiti, avvisi di Claude e ChatGPT,
+appunti, stato del PC con le ventole, sveglie, timer e agenda. Con Alt+Spazio cerchi i file del PC;
+con Spazio vedi l'anteprima di un file (anche in Esplora file).
+
+INSTALLARE
+1. Estrai lo zip in una cartella qualsiasi (non serve tenerla dopo).
+2. Doppio clic su INSTALLA.bat.
+3. Quando Windows chiede il permesso di amministratore, premi Si.
+   Serve per i gradi di CPU/GPU, le ventole e l'Indice dei file.
+4. Se sul PC c'e Claude Code o ChatGPT, ti chiede se vuoi vederli nel notch: rispondi S o N.
+
+Il programma va in %LOCALAPPDATA%\Programs\Giggio e parte da solo all'accensione del PC.
+Serve Windows 10 o 11 a 64 bit.
+
+DOPO L'INSTALLAZIONE
+- Porta il mouse in alto al centro dello schermo e il notch si apre.
+- Scheda App: trascina dentro i programmi dal menu Start o dal Desktop. Tieni premuto per spostarli.
+- Scheda Tempo > Agenda: collega il tuo Google Calendar seguendo le istruzioni nel notch.
+- Alt+Spazio: la prima volta l'Indice impiega qualche minuto a leggere il disco.
+
+AGGIORNARE
+Rilancia INSTALLA.bat del pacchetto nuovo: le tue app e impostazioni restano.
+
+TOGLIERE
+Doppio clic su DISINSTALLA.bat.

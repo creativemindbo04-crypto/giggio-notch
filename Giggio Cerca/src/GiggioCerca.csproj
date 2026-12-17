@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Giggio Cerca: un'unica DLL caricata da Windows PowerShell (Smart App Control blocca gli exe/dll compilati qui,
+       ma non il codice caricato in memoria da PowerShell). Vedi LEGGIMI.md -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>false</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>GiggioCerca</AssemblyName>
+    <RootNamespace>GiggioCerca</RootNamespace>
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <!-- PDF: API di Windows (Windows.Data.Pdf), metadati gia presenti in ogni Windows 10/11 -->
+    <Reference Include="Windows.Foundation"><HintPath>C:\Windows\System32\WinMetadata\Windows.Foundation.winmd</HintPath><Private>false</Private></Reference>
+    <Reference Include="Windows.Storage"><HintPath>C:\Windows\System32\WinMetadata\Windows.Storage.winmd</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Runtime.WindowsRuntime"><HintPath>C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.Runtime.WindowsRuntime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Windows.Data"><HintPath>C:\Windows\System32\WinMetadata\Windows.Data.winmd</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

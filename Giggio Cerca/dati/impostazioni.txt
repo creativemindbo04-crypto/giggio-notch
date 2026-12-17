@@ -1,0 +1,5 @@
+# Giggio Cerca - impostazioni (si cambiano anche dal notch)
+cerca_acceso=1
+tasti=Alt+Spazio
+sopra_giochi=0
+anteprima_accesa=1

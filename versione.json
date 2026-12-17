@@ -1,0 +1,75 @@
+{
+    "versione":  "2026.12.17.1322",
+    "installatore":  1,
+    "note":  "Prima versione su GitHub: aggiornamento automatico, icona del notch",
+    "file":  [
+                 {
+                     "percorso":  "Giggio Notch/app.js",
+                     "sha256":  "4cbcdf9e7b3e834ec45ffbb5d594bcd959e5a3418632b1bd0bc3068729af5995"
+                 },
+                 {
+                     "percorso":  "Giggio Notch/avvio-automatico.ps1",
+                     "sha256":  "6ea7581311a35a4691695acdc02f33cd633cf3a50522e8c9f8d09030f90c9a63"
+                 },
+                 {
+                     "percorso":  "Giggio Notch/icona.ico",
+                     "sha256":  "872298a78d08cc0dac947f397e477ec132e0f62fa9027e888a873714c3ed040f"
+                 },
+                 {
+                     "percorso":  "Giggio Notch/index.html",
+                     "sha256":  "ed4634a8d4487cf903f97a6d501d76e2b277f55be7e9e0a5542f9df4f5605d08"
+                 },
+                 {
+                     "percorso":  "Giggio Notch/installa-sensori.ps1",
+                     "sha256":  "4ea35fe57b1faf4bc7f2a3c473f90713ea36837ad7d79d2ac332a8aa5e537c76"
+                 },
+                 {
+                     "percorso":  "Giggio Notch/main.js",
+                     "sha256":  "305193adbf6d8f4583b15b30884c9f079da089e0bb769cf6a7ba081100c08d51"
+                 },
+                 {
+                     "percorso":  "Giggio Notch/musica.ps1",
+                     "sha256":  "4ae6829ce3b7b16feb4918ef13672d81782759da683cb47255756e442f60c164"
+                 },
+                 {
+                     "percorso":  "Giggio Notch/package-lock.json",
+                     "sha256":  "3142d04d4b47ee158b706b82782700ee4c680492152d9126c260471e32e3c834"
+                 },
+                 {
+                     "percorso":  "Giggio Notch/package.json",
+                     "sha256":  "bdbf0062c28c2747551111dd3ddc8a2b2b595463211235045262d68e16b12999"
+                 },
+                 {
+                     "percorso":  "Giggio Notch/preload.js",
+                     "sha256":  "ed32971f3bf6eec1146c6fe9a1cafe92e0e877f4ca9e6c304dd1d4a2df6cab7a"
+                 },
+                 {
+                     "percorso":  "Giggio Notch/sensori.ps1",
+                     "sha256":  "fece02bd9df1505686022e724ccc48756f20db45d42b00cada238488d76d2845"
+                 },
+                 {
+                     "percorso":  "Giggio Notch/stile.css",
+                     "sha256":  "86b7e46f1c2b83b80edc044f44fc468db09f064c3e4a27ee61e81c93b7d58998"
+                 },
+                 {
+                     "percorso":  "Giggio Cerca/avvia-cerca.ps1",
+                     "sha256":  "864d235dc6079fdf8783351487e9f7148ac91884ed96fb9ca7bf61cd17395928"
+                 },
+                 {
+                     "percorso":  "Giggio Cerca/avvia-indice.ps1",
+                     "sha256":  "00842f3339a3f13620d864b14580f33e8102fafca2ac87ae755b58cce5d09f11"
+                 },
+                 {
+                     "percorso":  "Giggio Cerca/installa-indice.ps1",
+                     "sha256":  "0a5fba05c7821d9d9048b99cf1d6f5433d2228d6e190b07392a1c3cbbf2613c4"
+                 },
+                 {
+                     "percorso":  "Giggio Cerca/LEGGIMI.md",
+                     "sha256":  "bc691af110677dab62f4dcbeb051965f043c56b20db771c43cc1a83db8f14024"
+                 },
+                 {
+                     "percorso":  "Giggio Cerca/bin/GiggioCerca.dll",
+                     "sha256":  "cca00d789ef3c4f4a4472534d21d2aec2f2480e37e4594180f48dd68ca134282"
+                 }
+             ]
+}

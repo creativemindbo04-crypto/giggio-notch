@@ -1,0 +1,1 @@
+{"name":"giggio-notch","version":"1.0.0","description":"Il notch di Giggio","main":"main.js","private":true,"devDependencies":{"electron":"^33.4.11"}}
