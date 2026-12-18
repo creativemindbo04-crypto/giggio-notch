@@ -45,8 +45,24 @@ Non usa Everything né Windows Search.
 - `dischi_esclusi=`: lettere dei dischi da saltare, per esempio `D,E`. Se è vuoto, si saltano
   solo i dischi sotto 1 GB.
 - `escludi=`: cartelle da non mostrare, separate da `;`.
+- `rete=auto`: cartelle di rete (NAS) da cercare.
+  - `auto`: i NAS già collegati a questo PC (unità di rete come Z: e cartelle di rete già aperte).
+  - `0`: niente rete.
+  - Un elenco separato da `;`: `\\nas` prende tutte le sue cartelle condivise, `\\nas\cartella` solo quella.
+    Esempio: `rete=\\mio-nas;\\altro-nas\Video`.
+- `rete_minuti=30`: ogni quanti minuti si rilegge il NAS per trovare i file nuovi (minimo 5).
 
 Il cestino e "System Volume Information" non compaiono mai.
+
+### Il NAS
+Sul NAS non c'è la tabella dei file di Windows. Cerca lo legge cartella per cartella:
+- La prima volta ci mette qualche minuto. Parte 20 secondi dopo i dischi del PC.
+- Poi i file del NAS si cercano veloci come gli altri. Nei risultati hanno il percorso `\\nas\...`.
+- Le modifiche fatte da questo PC compaiono subito; quelle fatte da altri PC dopo il prossimo
+  giro (`rete_minuti`).
+- Se il NAS è spento o irraggiungibile, i suoi file spariscono dai risultati e si riprova al giro dopo.
+- Non legge le copie delle istantanee (`@Recently-Snapshot`), i cestini (`@Recycle`, `#recycle`),
+  le miniature (`@eaDir`, `.@__thumb`) e i file nascosti del Mac (`._…`, `.DS_Store`).
 
 ## Perché parte con PowerShell
 Su questo PC è acceso **Smart App Control**, che blocca i programmi compilati qui (exe e dll non

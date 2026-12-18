@@ -9,11 +9,13 @@ namespace GiggioCerca
     // Prove da riga di comando: prova.ps1 riserva|indice "parola" "altra parola" ...
     public static class Prove
     {
-        public static string Riserva(string fileImpostazioni, string[] ricerche)
+        public static string Riserva(string fileImpostazioni, string[] ricerche) => Riserva(fileImpostazioni, ricerche, null);
+        // con cartellaIndice: si salvano e ricaricano anche gli elenchi del NAS
+        public static string Riserva(string fileImpostazioni, string[] ricerche, string cartellaIndice)
         {
             var sb = new StringBuilder();
             var t = Stopwatch.StartNew();
-            var g = new Gestore(false, null, fileImpostazioni);
+            var g = new Gestore(false, cartellaIndice, fileImpostazioni);
             g.Avvia();
             // aspetta che tutti i dischi siano letti
             while (true)

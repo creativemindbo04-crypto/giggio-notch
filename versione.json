@@ -1,7 +1,7 @@
 {
-    "versione":  "2026.12.17.1329",
-    "installatore":  1,
-    "note":  "Aggiornamento automatico da GitHub, icona del notch",
+    "versione":  "2026.12.18.1445",
+    "installatore":  2,
+    "note":  "Cerca trova anche i file del NAS (impostazione rete=auto). Da installare con INSTALLA.bat.",
     "file":  [
                  {
                      "percorso":  "Giggio Notch/aggiorna.js",
@@ -9,7 +9,7 @@
                  },
                  {
                      "percorso":  "Giggio Notch/app.js",
-                     "sha256":  "4cbcdf9e7b3e834ec45ffbb5d594bcd959e5a3418632b1bd0bc3068729af5995"
+                     "sha256":  "b331ceea85161cd6a44762300171bf2213893fc0ef406cef356306b82633601a"
                  },
                  {
                      "percorso":  "Giggio Notch/avvio-automatico.ps1",
@@ -69,11 +69,11 @@
                  },
                  {
                      "percorso":  "Giggio Cerca/LEGGIMI.md",
-                     "sha256":  "bc691af110677dab62f4dcbeb051965f043c56b20db771c43cc1a83db8f14024"
+                     "sha256":  "649564a809f16edd7c561230cf004cc1917802e5f502f61b670d9877dbf09b02"
                  },
                  {
                      "percorso":  "Giggio Cerca/bin/GiggioCerca.dll",
-                     "sha256":  "cca00d789ef3c4f4a4472534d21d2aec2f2480e37e4594180f48dd68ca134282"
+                     "sha256":  "876b7022fd30dd8ce189f88ed33a942b2d81c006ce861dd217e972537c4d6c9b"
                  }
              ]
 }

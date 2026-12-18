@@ -17,6 +17,10 @@ namespace GiggioCerca
         public HashSet<char> DischiEsclusi = new HashSet<char>();
         public List<string> CartelleEscluse = new List<string>();
         public bool DischiEsclusiScelti;   // se false si escludono i dischi sotto 1 GB
+        // cartelle di rete (NAS): "auto" = i NAS gia collegati a questo PC, "0" = niente rete,
+        // oppure elenco separato da ; di \\nas (tutte le sue condivisioni) o \\nas\condivisione
+        public string Rete = "auto";
+        public int ReteMinuti = 30;       // ogni quanto si rilegge il NAS per i file nuovi
 
         public static Impostazioni Leggi(string file)
         {
@@ -40,6 +44,8 @@ namespace GiggioCerca
                             i.DischiEsclusiScelti = true;
                             foreach (var c in val.ToUpperInvariant()) if (c >= 'A' && c <= 'Z') i.DischiEsclusi.Add(c);
                             break;
+                        case "rete": i.Rete = val.Length == 0 ? "0" : val; break;
+                        case "rete_minuti": if (int.TryParse(val, out int m) && m >= 5) i.ReteMinuti = m; break;
                         case "escludi": if (val.Length > 2) i.CartelleEscluse.Add(val.TrimEnd('\\')); break;
                     }
                 }
@@ -58,6 +64,8 @@ namespace GiggioCerca
             sb.AppendLine("anteprima_accesa=" + (AnteprimaAccesa ? 1 : 0));
             sb.AppendLine("nel_notch=" + (NelNotch ? 1 : 0));
             if (DischiEsclusiScelti) sb.AppendLine("dischi_esclusi=" + string.Join(",", DischiEsclusi.OrderBy(c => c)));
+            sb.AppendLine("rete=" + Rete);
+            sb.AppendLine("rete_minuti=" + ReteMinuti);
             foreach (var c in CartelleEscluse) sb.AppendLine("escludi=" + c);
             Directory.CreateDirectory(Path.GetDirectoryName(file));
             File.WriteAllText(file, sb.ToString(), new UTF8Encoding(false));

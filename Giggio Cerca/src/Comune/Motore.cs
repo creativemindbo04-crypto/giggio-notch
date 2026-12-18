@@ -239,6 +239,13 @@ namespace GiggioCerca
             int giri = 0;
             while (true)
             {
+                if (r == v.RadiceRec && v.RadiceRete != null)
+                {
+                    // sul NAS anche il nome della cartella condivisa vale come cartella sopra (\\nas\Repertorio -> "repertorio")
+                    var rp = v.RadicePiegata;
+                    fixed (byte* p = rp) esito = Trova(p, rp.Length, false, w) >= 0 ? (byte)2 : (byte)1;
+                    break;
+                }
                 if (r == v.RadiceRec || r < 0 || r >= memo.Length || (v.Flag[r] & Volume.USATO) == 0 || giri++ > 512) { esito = 1; break; }
                 byte m = memo[r];
                 if (m != 0) { esito = m; break; }
@@ -293,7 +300,7 @@ namespace GiggioCerca
             while (r != v.RadiceRec && v.Usato(r) && giri++ < 512) { catena.Add(r); r = v.Padre[r]; }
             int pos = 0;
             void Metti(byte b) { if (pos >= lav.Buffer.Length) Array.Resize(ref lav.Buffer, lav.Buffer.Length * 2); lav.Buffer[pos++] = b; }
-            Metti(Piega.Basso[(byte)v.Lettera]); Metti((byte)':'); Metti((byte)'\\');
+            foreach (var b in v.RadicePiegata) Metti(b);   // "c:\" oppure "\\nas\condivisione\"
             for (int i = catena.Count - 1; i >= 0; i--)
             {
                 int c = catena[i];

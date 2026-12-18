@@ -19,10 +19,25 @@ namespace GiggioCerca
 
         public Volume Volume => v;
 
-        public Esploratore(char lettera, uint seriale)
+        public Esploratore(char lettera, uint seriale, string radiceRete = null)
         {
-            v = new Volume { Lettera = lettera, Seriale = seriale, DaMft = false, RadiceRec = 0 };
+            v = new Volume { Lettera = lettera, Seriale = seriale, DaMft = false, RadiceRec = 0, RadiceRete = radiceRete };
             v.Prepara(1 << 16);
+        }
+
+        // Sul NAS (QNAP, Synology, dischi del Mac) ci sono copie delle istantanee, cestini e file nascosti:
+        // non si leggono nemmeno, altrimenti ogni file comparirebbe piu volte e la lettura durerebbe ore.
+        static readonly HashSet<string> CartelleRifiutoRete = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "@Recently-Snapshot", "@Recycle", "@eaDir", ".@__thumb", ".@__desc", "@__thumb", "#recycle", "#snapshot", ".snapshot", "~snapshot",
+            ".streams", ".fseventsd", ".Spotlight-V100", ".Trashes", ".TemporaryItems", ".DocumentRevisions-V100", "$RECYCLE.BIN", "System Volume Information"
+        };
+        bool Rifiuto(string nome, bool cartella)
+        {
+            if (v.RadiceRete == null) return false;
+            if (cartella) return CartelleRifiutoRete.Contains(nome);
+            return nome.StartsWith("._", StringComparison.Ordinal) || nome.Equals(".DS_Store", StringComparison.OrdinalIgnoreCase)
+                || nome.Equals("Thumbs.db", StringComparison.OrdinalIgnoreCase) || nome.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase);
         }
 
         public void Scansiona(CancellationToken stop)
@@ -45,6 +60,7 @@ namespace GiggioCerca
                             var nome = d.cFileName;
                             if (nome == "." || nome == "..") continue;
                             bool cartella = (d.dwFileAttributes & Nativo.FILE_ATTRIBUTE_DIRECTORY) != 0;
+                            if (Rifiuto(nome, cartella)) continue;
                             int id = prossimo++;
                             v.Metti(id, idDir, nome, cartella);
                             if (cartella && (d.dwFileAttributes & Nativo.FILE_ATTRIBUTE_REPARSE_POINT) == 0)
@@ -75,6 +91,7 @@ namespace GiggioCerca
             osservatore.Deleted += (s, e) => Accoda(WatcherChangeTypes.Deleted, e.FullPath, null);
             osservatore.Renamed += (s, e) => Accoda(WatcherChangeTypes.Renamed, e.OldFullPath, e.FullPath);
             osservatore.Changed += (s, e) => Accoda(WatcherChangeTypes.Changed, null, e.FullPath);
+            osservatore.Error += (s, e) => { };   // NAS irraggiungibile o troppe modifiche: ci pensa il giro completo
             osservatore.EnableRaisingEvents = true;
             giro = new Timer(_ => Svuota(), null, 1000, 1000);
         }
@@ -131,6 +148,7 @@ namespace GiggioCerca
             var dir = Path.GetDirectoryName(percorso);
             if (dir == null || !cartelle.TryGetValue(dir.TrimEnd('\\'), out int padre)) return;
             bool cartella = Directory.Exists(percorso);
+            if (Rifiuto(Path.GetFileName(percorso), cartella)) return;
             int id = prossimo++;
             v.Metti(id, padre, Path.GetFileName(percorso), cartella);
             lock (v.Recenti) v.Recenti[id] = DateTime.Now.Ticks;
@@ -147,6 +165,7 @@ namespace GiggioCerca
                         foreach (var e in new DirectoryInfo(d).EnumerateFileSystemInfos())
                         {
                             bool c = (e.Attributes & FileAttributes.Directory) != 0;
+                            if (Rifiuto(e.Name, c)) continue;
                             int n = prossimo++;
                             v.Metti(n, idD, e.Name, c);
                             if (c && (e.Attributes & FileAttributes.ReparsePoint) == 0) { cartelle[e.FullName] = n; pila.Push((e.FullName, n)); }

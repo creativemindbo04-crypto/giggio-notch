@@ -652,7 +652,7 @@ function disegnaCerca() {
   else riga('Indice', 'in collegamento…');
   for (const d of (cerca.dischi || '').split('|').filter(Boolean)) {
     const [lettera, stato, voci, secondi, agg] = d.split(':').length > 5 ? [d.split(':')[0], d.split(':')[1], d.split(':')[2], d.split(':')[3], d.split(':').slice(4).join(':')] : d.split(':');
-    riga('Disco ' + lettera + ':', (stato.startsWith('aggiornato') ? quando(agg) || stato : stato) + ' · ' + migliaia(voci) + ' voci' + (Number(String(secondi).replace(',', '.')) > 0 ? ' · letto in ' + secondi + ' s' : ''));
+    riga(lettera.startsWith('\\\\') ? 'NAS ' + lettera.slice(2) : 'Disco ' + lettera + ':',(stato.startsWith('aggiornato') ? quando(agg) || stato : stato) + ' · ' + migliaia(voci) + ' voci' + (Number(String(secondi).replace(',', '.')) > 0 ? ' · letto in ' + secondi + ' s' : ''));
   }
   if (cerca.anteprima && cerca.quicklook) riga('QuickLook', 'è ancora aperto: con Spazio si aprono due anteprime. Chiudilo dalla sua icona vicino all’orologio.', 'avviso');
   document.querySelectorAll('#s-cerca .interruttore').forEach(b => {

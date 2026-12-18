@@ -33,7 +33,11 @@ namespace GiggioCerca
         public const byte USATO = 1, CARTELLA = 2, NON_ASCII = 4, ESCLUSO = 8;
 
         public char Lettera;
-        public string Radice => Lettera + ":\\";
+        public string RadiceRete;          // \\server\condivisione\ per le cartelle del NAS (Lettera e allora un codice interno)
+        public string Radice => RadiceRete ?? Lettera + ":\\";
+        public string NomeStato => RadiceRete != null ? RadiceRete.TrimEnd('\\') : Lettera.ToString();
+        byte[] radicePiegata;
+        public byte[] RadicePiegata => radicePiegata ?? (radicePiegata = Piega.Byte(Radice));
         public uint Seriale;
         public ulong JournalId;
         public long ProssimoUsn;

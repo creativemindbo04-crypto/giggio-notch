@@ -12,10 +12,18 @@ namespace GiggioCerca
 
         public static string File(string cartella, char lettera, uint seriale) => Path.Combine(cartella, lettera + "_" + seriale.ToString("X8") + ".idx");
 
+        // file di una cartella del NAS: il nome viene dal percorso (\\nas\condivisione)
+        public static string FileRete(string cartella, string radice)
+        {
+            uint h = 2166136261;
+            foreach (char c in radice.ToLowerInvariant()) { h ^= c; h *= 16777619; }
+            return Path.Combine(cartella, "rete_" + h.ToString("X8") + ".idx");
+        }
+
         public static void Salva(Volume v, string cartella)
         {
             Directory.CreateDirectory(cartella);
-            string f = File(cartella, v.Lettera, v.Seriale), tmp = f + ".tmp";
+            string f = v.RadiceRete != null ? FileRete(cartella, v.RadiceRete) : File(cartella, v.Lettera, v.Seriale), tmp = f + ".tmp";
             v.Blocco.EnterWriteLock();
             try
             {
@@ -39,9 +47,9 @@ namespace GiggioCerca
             System.IO.File.Move(tmp, f);
         }
 
-        public static Volume Carica(string cartella, char lettera, uint seriale)
+        public static Volume Carica(string cartella, char lettera, uint seriale, string radiceRete = null)
         {
-            string f = File(cartella, lettera, seriale);
+            string f = radiceRete != null ? FileRete(cartella, radiceRete) : File(cartella, lettera, seriale);
             if (!System.IO.File.Exists(f)) return null;
             try
             {
@@ -59,7 +67,8 @@ namespace GiggioCerca
                     Leggi(r, v.Pool, v.PoolLen);
                     int np = r.ReadInt32();
                     for (int i = 0; i < np; i++) { int k = r.ReadInt32(); int l = r.ReadInt32(); v.Piegati[k] = r.ReadBytes(l); }
-                    if (v.Lettera != lettera || v.Seriale != seriale) return null;
+                    if (radiceRete != null) { v.Lettera = lettera; v.RadiceRete = radiceRete; }   // il codice interno cambia da un avvio all'altro
+                    else if (v.Lettera != lettera || v.Seriale != seriale) return null;
                     v.EsclusiDaRifare = true;
                     v.UltimoAgg = System.IO.File.GetLastWriteTime(f);
                     return v;

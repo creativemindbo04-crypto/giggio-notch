@@ -9,7 +9,7 @@ using System.Threading;
 namespace GiggioCerca
 {
     // Tiene aggiornati i dischi: li legge, segue le modifiche, salva l'indice, aggiunge e toglie i dischi USB
-    sealed class Gestore : IDisposable
+    sealed partial class Gestore : IDisposable
     {
         public readonly Motore Motore = new Motore();
         readonly bool usaMft;
@@ -40,11 +40,14 @@ namespace GiggioCerca
             CaricaAperti();
             guardiano = new Thread(Guarda) { IsBackground = true, Name = "Guardiano dischi", Priority = ThreadPriority.BelowNormal };
             guardiano.Start();
+            AvviaRete();
         }
 
         void CaricaImpostazioni()
         {
+            var prima = imp;
             imp = Impostazioni.Leggi(fileImpostazioni);
+            if (prima != null && (prima.Rete != imp.Rete || prima.ReteMinuti != imp.ReteMinuti)) reteDaRifare = true;
             impData = File.Exists(fileImpostazioni) ? File.GetLastWriteTimeUtc(fileImpostazioni) : DateTime.MinValue;
             Motore.CartelleEscluse = imp.EsclusePiegate();
             lock (Motore.BloccoVolumi) foreach (var v in Motore.Volumi) v.EsclusiDaRifare = true;
@@ -216,6 +219,7 @@ namespace GiggioCerca
                     Ferma(d); dischi.Remove(d.Lettera);
                     try { File.Delete(Archivio.File(cartellaIndice, d.Lettera, d.Seriale)); } catch { }
                 }
+            if (lettera == null) reteDaRifare = true;
             ControllaDischi();
         }
 
@@ -224,7 +228,7 @@ namespace GiggioCerca
             lock (dischi)
             {
                 var parti = dischi.Values.OrderBy(d => d.Lettera).Select(d =>
-                    $"{d.Lettera}:{d.Stato}:{(d.Volume?.Usati ?? 0)}:{d.SecondiLettura:0.0}:{(d.Volume?.UltimoAgg ?? DateTime.MinValue):yyyy-MM-ddTHH:mm:ss}");
+                    $"{d.Lettera}:{d.Stato}:{(d.Volume?.Usati ?? 0)}:{d.SecondiLettura:0.0}:{(d.Volume?.UltimoAgg ?? DateTime.MinValue):yyyy-MM-ddTHH:mm:ss}").Concat(StatoRete());
                 long mem = Process.GetCurrentProcess().PrivateMemorySize64;
                 return $"{Motore.Voci()}\t{(usaMft ? "mft" : "cartelle")}\t{mem}\t{string.Join("|", parti)}";
             }
@@ -261,7 +265,7 @@ namespace GiggioCerca
         void RisolviAperti(Volume v)
         {
             Dictionary<string, int> mie;
-            lock (apertiPercorsi) mie = apertiPercorsi.Where(k => k.Key.Length > 2 && char.ToUpperInvariant(k.Key[0]) == v.Lettera)
+            lock (apertiPercorsi) mie = apertiPercorsi.Where(k => k.Key.StartsWith(v.Radice, StringComparison.OrdinalIgnoreCase))
                                                       .ToDictionary(k => k.Key, k => k.Value, StringComparer.OrdinalIgnoreCase);
             if (mie.Count == 0) return;
             var perNome = mie.Keys.GroupBy(p => Path.GetFileName(p), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
@@ -288,6 +292,7 @@ namespace GiggioCerca
         {
             fine.Cancel();
             lock (dischi) foreach (var d in dischi.Values) d.Stop.Cancel();
+            lock (reti) foreach (var r in reti.Values) r.Esp?.Dispose();
             SalvaTutto(false);
         }
     }
