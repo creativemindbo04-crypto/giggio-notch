@@ -12,8 +12,8 @@ function sopraNotch(x, y) {
   if (box.classList.contains('nascosto')) return false;
   return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;   // solo la pillola: sopra e intorno i clic passano
 }
-function apri() { clearTimeout(timerChiudi); box.classList.remove('sbircia'); box.classList.add('aperto'); aggiornaScheda(); N.vista({ aperto: true, scheda }); battito(); }
-function chiudi(forza) { if (typeof tastiera !== 'undefined' && tastiera && forza !== true) return; box.classList.remove('aperto', 'trascina'); aggiornaBarra(); N.vista({ aperto: false, scheda }); battito(); programmaNascondi(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); N.viaFuoco(); }
+function apri() { clearTimeout(timerChiudi); rimettiAvviso(); box.classList.remove('sbircia'); box.classList.add('aperto'); aggiornaScheda(); N.vista({ aperto: true, scheda }); battito(); }
+function chiudi(forza) { if (typeof tastiera !== 'undefined' && tastiera && forza !== true) return; box.classList.remove('aperto', 'trascina'); aggiornaBarra(); N.vista({ aperto: false, scheda }); battito(); programmaNascondi(); if (codaAvvisi.length && !avvisoOra) setTimeout(prossimoAvviso, 450); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); N.viaFuoco(); }
 
 // ---------- sparire dopo un po' / ricomparire dal bordo alto ----------
 let timerNascondi;
@@ -22,7 +22,7 @@ function mostraNotch() { clearTimeout(timerNascondi); box.classList.remove('nasc
 function programmaNascondi(ms = ATTESA_NASCONDI) {
   clearTimeout(timerNascondi);
   timerNascondi = setTimeout(() => {
-    const occupato = dentro || contaDrag > 0 || ['aperto', 'sbircia', 'trascina'].some(c => box.classList.contains(c));
+    const occupato = dentro || contaDrag > 0 || ['aperto', 'sbircia', 'trascina', 'avviso'].some(c => box.classList.contains(c));
     if (sens && sens.gioco) return;                 // in gioco la striscia FPS resta
     if (occupato) return programmaNascondi(ms);
     box.classList.add('nascosto'); N.diario('nascosto');
@@ -40,16 +40,19 @@ document.addEventListener('mousemove', e => {
     dentro = true; N.mouse(true); mostraNotch();
     if (suonoSveglia) { fermaSveglia(); return; }
     clearTimeout(timerChiudi);
+    if (box.classList.contains('avviso')) { fermaAvviso(true); return; }
     timerApri = setTimeout(apri, 140);
   } else if (!sopra && dentro) {
     dentro = false; N.mouse(false);
     clearTimeout(timerApri);
+    if (box.classList.contains('avviso')) { fermaAvviso(false); return; }
     timerChiudi = setTimeout(chiudi, 380);
   }
 });
 N.su('fuori', () => {
   if (contaDrag > 0) return;
   dentro = false; N.mouse(false); clearTimeout(timerApri);
+  if (box.classList.contains('avviso')) { fermaAvviso(false); return; }
   timerChiudi = setTimeout(chiudi, 380);
 });
 document.addEventListener('mouseleave', () => {
@@ -109,11 +112,88 @@ function aggiornaBarra() {
 setInterval(aggiornaBarra, 15000);
 
 function sbircia(testo, durata = 7000) {
-  if (box.classList.contains('aperto')) return;
+  if (box.classList.contains('aperto') || box.classList.contains('avviso')) return;
   sbirciaTesto = testo; mostraNotch();
   box.classList.add('sbircia'); aggiornaBarra();
   clearTimeout(timerSbircia);
   timerSbircia = setTimeout(() => { box.classList.remove('sbircia'); aggiornaBarra(); programmaNascondi(); }, durata);
+}
+
+// ---------- notifiche dentro il notch (WhatsApp, Chrome, sveglie...) ----------
+const codaAvvisi = [];
+let avvisoOra = null, timerAvviso, avvisoFermo = false;
+const DURATA_AVVISO = 6500;
+const COLORI_APP = ['#6d5dfc', '#30d158', '#ff9f0a', '#0a84ff', '#ff453a', '#bf5af2', '#ff375f', '#64d2ff'];
+const COLORI_NOTI = { whatsapp: '#25D366', chrome: '#4285F4', outlook: '#0F6CBD', teams: '#5B5FC7', telegram: '#2AABEE', gmail: '#EA4335', spotify: '#1ED760', acrobat: '#E5252A', asana: '#F06A6A', canva: '#7D2AE8', capcut: '#111' };
+const coloreApp = s => { const k = Object.keys(COLORI_NOTI).find(x => String(s).toLowerCase().includes(x)); if (k) return COLORI_NOTI[k]; let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORI_APP[h % COLORI_APP.length]; };
+N.su('avviso', a => {
+  if (!a || (!a.titolo && !a.testo)) return;
+  codaAvvisi.push(a);
+  if (codaAvvisi.length > 30) codaAvvisi.shift();
+  if (!a.muta) dlin();
+  if (avvisoOra) contaAltre(); else prossimoAvviso();
+});
+function contaAltre() { const n = codaAvvisi.length; $('#av-altre').hidden = !n; $('#av-altre').textContent = '+' + n; }
+function prossimoAvviso() {
+  if (avvisoOra || box.classList.contains('aperto') || box.classList.contains('trascina')) return;
+  const a = codaAvvisi.shift();
+  if (!a) return;
+  avvisoOra = a;
+  const ic = $('#av-icona'); ic.innerHTML = ''; ic.style.background = '';
+  if (a.icona && a.icona.startsWith('data:image/')) { const im = new Image(); im.src = a.icona; ic.append(im); }
+  else if (a.proprio) { ic.style.background = 'linear-gradient(180deg,#2a2a31,#121215)'; ic.innerHTML = '<svg viewBox="0 0 42 42" width="42" height="42"><rect x="7" y="16" width="28" height="10" rx="5" fill="#f5f5f7"/><circle cx="29.5" cy="21" r="2.6" fill="#ffc850"/></svg>'; }
+  else { ic.style.background = coloreApp(a.app || a.aumid); ic.textContent = (a.app || '?').trim().charAt(0).toUpperCase(); }
+  $('#av-app').textContent = a.app || '';
+  $('#av-ora').textContent = a.ora || '';
+  $('#av-titolo').textContent = a.titolo || a.app || '';
+  $('#av-testo').textContent = a.testo || '';
+  $('#av-testo').hidden = !a.testo;
+  contaAltre();
+  mostraNotch();
+  clearTimeout(timerSbircia); box.classList.remove('sbircia');
+  box.classList.add('avviso');
+  N.diario('avviso: ' + (a.app || '') + ' | ' + (a.titolo || ''));
+  clearTimeout(timerAvviso);
+  if (!avvisoFermo) timerAvviso = setTimeout(chiudiAvviso, DURATA_AVVISO);
+}
+function chiudiAvviso() {
+  clearTimeout(timerAvviso);
+  avvisoOra = null; avvisoFermo = false;
+  box.classList.remove('avviso');
+  if (codaAvvisi.length) setTimeout(prossimoAvviso, 380);
+  else { aggiornaBarra(); programmaNascondi(); }
+}
+// mouse sopra: l'avviso resta; mouse via: si chiude poco dopo
+function fermaAvviso(sopra) {
+  avvisoFermo = sopra; clearTimeout(timerAvviso);
+  if (!sopra && avvisoOra) timerAvviso = setTimeout(chiudiAvviso, 2200);
+}
+// il pannello si apre (Alt+Spazio, sveglia...): l'avviso torna in testa alla coda
+function rimettiAvviso() {
+  if (!avvisoOra) return;
+  clearTimeout(timerAvviso); codaAvvisi.unshift(avvisoOra); avvisoOra = null; avvisoFermo = false;
+  box.classList.remove('avviso');
+}
+$('#avviso').addEventListener('click', () => {
+  const a = avvisoOra; if (!a) return;
+  if (a.proprio) { chiudiAvviso(); apri(); return; }
+  if (a.aumid) N.apriAvviso(a.aumid);
+  chiudiAvviso();
+});
+$('#av-x').addEventListener('click', e => { e.stopPropagation(); chiudiAvviso(); });
+// suono leggero all'arrivo (con i banner di Windows spenti non suonano piu loro)
+let audioCtx;
+function dlin() {
+  try {
+    audioCtx = audioCtx || new AudioContext();
+    const t = audioCtx.currentTime;
+    [[880, 0], [1318.5, 0.09]].forEach(([f, d]) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.09, t + d + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.35);
+      o.connect(g).connect(audioCtx.destination); o.start(t + d); o.stop(t + d + 0.4);
+    });
+  } catch {}
 }
 
 // ---------- vaschetta file ----------

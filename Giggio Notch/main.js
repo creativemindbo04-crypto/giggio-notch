@@ -351,6 +351,37 @@ function avviaMusica() {
   });
   mediaProc.on('exit', () => { if (!app.isQuitting) setTimeout(avviaMusica, 5000); });
 }
+// ---------- notifiche di Windows (WhatsApp, Chrome, Outlook...) dentro il notch ----------
+// notifiche.ps1 le legge dal Centro notifiche e spegne i banner in basso a destra; alla chiusura del notch li riaccende
+let notificheProc = null;
+const fileBanner = () => path.join(DATI(), 'banner-spenti.json');
+function avviaNotifiche() {
+  if (process.argv.includes('--foto') || app.isQuitting || leggiConfig().notifiche_nel_notch === false) return;
+  notificheProc = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'notifiche.ps1'), '-FileBanner', fileBanner()],
+    { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+  let buf = '';
+  notificheProc.stdout.setEncoding('utf8');
+  notificheProc.stdout.on('data', d => {
+    buf += d; let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const riga = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!riga.startsWith('{')) continue;
+      try { const o = JSON.parse(riga); if (o.id) manda('avviso', o); else if (o.errore) diario('notifiche: ' + o.errore); } catch {}
+    }
+  });
+  notificheProc.on('exit', () => { notificheProc = null; if (!app.isQuitting) setTimeout(avviaNotifiche, 10000); });
+}
+function riaccendiBanner() {
+  try { notificheProc && notificheProc.kill(); } catch {}
+  try { require('child_process').spawnSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'notifiche.ps1'), '-Ripristina', '-FileBanner', fileBanner()], { windowsHide: true, timeout: 8000 }); } catch {}
+}
+// clic sulla notifica nel notch: apre l'app che l'ha mandata
+ipcMain.on('avviso:apri', (_e, aumid) => {
+  aumid = String(aumid || '');
+  if (!aumid || aumid.length > 300 || /["<>|\r\n]/.test(aumid)) return;
+  spawn('explorer.exe', ['shell:AppsFolder\\' + aumid], { detached: true, stdio: 'ignore' }).unref();
+});
+
 ipcMain.on('musica:comando', (_e, c) => { if (mediaProc && mediaProc.stdin.writable) mediaProc.stdin.write(c + '\n'); });
 
 // ---------- Giggio Cerca (Alt+Spazio): programma a parte in tools\Giggio Cerca, lo accende e spegne il notch ----------
@@ -502,6 +533,11 @@ function preparaNotifiche() {   // Windows mostra le notifiche solo se c'e un co
 }
 app.whenReady().then(preparaNotifiche);
 function notifica(titolo, testo, muta) {
+  // dentro il notch; la notifica di Windows solo se la finestra non c'e
+  if (win && !win.isDestroyed() && !app.isQuitting) {
+    manda('avviso', { id: 'n' + Date.now(), app: 'Giggio Notch', proprio: true, titolo, testo: testo || '', muta: !!muta, ora: new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) });
+    return;
+  }
   try {
     if (!Notification.isSupported()) return;
     const n = new Notification({ title: titolo, body: testo || '', silent: !!muta, icon: iconaTray() });
@@ -709,13 +745,18 @@ async function controllaAggiornamento() {
 }
 // ---------- avvio ----------
 app.whenReady().then(() => {
-  creaFinestra(); creaTray(); avviaServer(); avviaMusica(); setTimeout(aggiornaCalendario, 3000); setTimeout(avviaCerca, 4000);
+  creaFinestra(); creaTray(); avviaServer(); avviaMusica(); setTimeout(avviaNotifiche, 2000); setTimeout(aggiornaCalendario, 3000); setTimeout(avviaCerca, 4000);
   if (!process.argv.includes('--foto')) { setTimeout(controllaAggiornamento, 60000); setInterval(controllaAggiornamento, 6 * 3600e3); }
   // controllo: "electron . --foto" salva una foto chiuso e una aperto, poi esce (niente mouse)
   if (process.argv.includes('--foto')) win.webContents.once('did-finish-load', async () => {
     const attesa = ms => new Promise(r => setTimeout(r, ms));
     const scatta = async nome => fs.writeFileSync(path.join(DATI(), nome), (await win.webContents.capturePage()).toPNG());
     await attesa(2500); await scatta('foto-chiuso.png');
+    manda('avviso', { id: 1, app: 'WhatsApp', aumid: 'prova', titolo: 'Marco', testo: 'Ciao! Ti ho mandato le clip dello shooting, quando puoi dai un’occhiata e dimmi cosa ne pensi', ora: '11:42', muta: true });
+    manda('avviso', { id: 2, app: 'Chrome', aumid: 'prova2', titolo: 'Nuovo messaggio', testo: 'Seconda notifica in coda', ora: '11:42', muta: true });
+    await attesa(1500); await scatta('foto-avviso.png');
+    await win.webContents.executeJavaScript('chiudiAvviso(); 1'); await attesa(1200); await scatta('foto-avviso2.png');
+    await win.webContents.executeJavaScript('chiudiAvviso(); 1'); await attesa(1200);
     manda('cerca', { voci: 2783865, tipo: 'indice', memIndice: 120 * 1048576, memCerca: 60 * 1048576, dischi: 'C:aggiornato:2783865:5,7:' + new Date().toISOString().slice(0, 19), tasti: 'Alt+Spazio', acceso: true, sopraGiochi: false, anteprima: true, quicklook: true, errore: '' });
     await win.webContents.executeJavaScript(`box.classList.add('aperto'); mostraScheda('cerca'); 1`); await attesa(1500); await scatta('foto-cerca.png');
     await win.webContents.executeJavaScript(`casella.value = 'giggio notch'; cercaOra(false); 1`); await attesa(1800); await scatta('foto-cerca-risultati.png');
@@ -750,5 +791,5 @@ app.whenReady().then(() => {
     app.exit(0);
   });
 });
-app.on('before-quit', () => { app.isQuitting = true; clearInterval(controlloMouse); try { mediaProc && mediaProc.kill(); } catch {} try { cercaProc && cercaProc.kill(); } catch {} });
+app.on('before-quit', () => { app.isQuitting = true; clearInterval(controlloMouse); riaccendiBanner(); try { mediaProc && mediaProc.kill(); } catch {} try { cercaProc && cercaProc.kill(); } catch {} });
 app.on('window-all-closed', e => e.preventDefault());

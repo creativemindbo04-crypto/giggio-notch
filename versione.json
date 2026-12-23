@@ -1,7 +1,7 @@
 {
-    "versione":  "2026.12.18.1445",
+    "versione":  "2026.12.23.1150",
     "installatore":  2,
-    "note":  "Cerca trova anche i file del NAS (impostazione rete=auto). Da installare con INSTALLA.bat.",
+    "note":  "Tutte le notifiche di Windows (WhatsApp, Chrome, Outlook...) compaiono nel notch invece che in basso a destra",
     "file":  [
                  {
                      "percorso":  "Giggio Notch/aggiorna.js",
@@ -9,7 +9,7 @@
                  },
                  {
                      "percorso":  "Giggio Notch/app.js",
-                     "sha256":  "b331ceea85161cd6a44762300171bf2213893fc0ef406cef356306b82633601a"
+                     "sha256":  "7db52521e3340a78f9febe600b1292a48cf2cd5a01662c12dead005cb2831420"
                  },
                  {
                      "percorso":  "Giggio Notch/avvio-automatico.ps1",
@@ -21,7 +21,7 @@
                  },
                  {
                      "percorso":  "Giggio Notch/index.html",
-                     "sha256":  "ed4634a8d4487cf903f97a6d501d76e2b277f55be7e9e0a5542f9df4f5605d08"
+                     "sha256":  "71eb56f526c245bfaaaf0ab3bfaeb4093243eebdbb0feb0510f9d3252fe758f7"
                  },
                  {
                      "percorso":  "Giggio Notch/installa-sensori.ps1",
@@ -29,11 +29,15 @@
                  },
                  {
                      "percorso":  "Giggio Notch/main.js",
-                     "sha256":  "66942965e83c4fae026d035c43d548eaca33ddfe95d17262fa5929a956b620cf"
+                     "sha256":  "6028d6b0d9d43f56523ba9282cc5132e18ffe842fd745ac0e9724ec624109721"
                  },
                  {
                      "percorso":  "Giggio Notch/musica.ps1",
                      "sha256":  "4ae6829ce3b7b16feb4918ef13672d81782759da683cb47255756e442f60c164"
+                 },
+                 {
+                     "percorso":  "Giggio Notch/notifiche.ps1",
+                     "sha256":  "ecbe27e9c411a25e6cf5881ad91fdc1a7d1aa27bed96ebe72ab68bf1fc2f0284"
                  },
                  {
                      "percorso":  "Giggio Notch/package-lock.json",
@@ -45,7 +49,7 @@
                  },
                  {
                      "percorso":  "Giggio Notch/preload.js",
-                     "sha256":  "ed32971f3bf6eec1146c6fe9a1cafe92e0e877f4ca9e6c304dd1d4a2df6cab7a"
+                     "sha256":  "6c16493897f06d78ca143529d7cf7346267615791a481267a120dc559a6739c6"
                  },
                  {
                      "percorso":  "Giggio Notch/sensori.ps1",
@@ -53,7 +57,7 @@
                  },
                  {
                      "percorso":  "Giggio Notch/stile.css",
-                     "sha256":  "86b7e46f1c2b83b80edc044f44fc468db09f064c3e4a27ee61e81c93b7d58998"
+                     "sha256":  "46af1e148b11e6bc83a86afe06586b2cc05405bd85a33ed517b131bbdef158da"
                  },
                  {
                      "percorso":  "Giggio Cerca/avvia-cerca.ps1",

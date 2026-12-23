@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld('notch', {
   sensori: () => ipcRenderer.invoke('sensori'),
   diario: r => ipcRenderer.send('diario', r),
   notifica: n => ipcRenderer.send('notifica', n),
+  apriAvviso: aumid => ipcRenderer.send('avviso:apri', aumid),
   sveglie: { lista: () => ipcRenderer.invoke('sveglie'), aggiungi: ora => ipcRenderer.invoke('sveglie:aggiungi', ora), cambia: s => ipcRenderer.invoke('sveglie:cambia', s), togli: id => ipcRenderer.invoke('sveglie:togli', id) },
   viaFuoco: () => ipcRenderer.send('via-fuoco'),
   calendario: {
