@@ -250,7 +250,7 @@ document.addEventListener('drop', async e => {
   e.preventDefault(); contaDrag = 0;
   $('#vaschetta').classList.remove('sopra'); $('#zona-app').classList.remove('sopra');
   const percorsi = [...e.dataTransfer.files].map(f => N.percorsoDi(f)).filter(Boolean);
-  if (percorsi.length) { if (scheda === 'app') disegnaApp(await N.app.aggiungi(percorsi)); else disegnaFile(await N.vaschetta.aggiungi(percorsi)); }
+  if (percorsi.length) { if (scheda === 'app') disegnaApp(await N.app.aggiungi(percorsi, cartellaAperta)); else disegnaFile(await N.vaschetta.aggiungi(percorsi)); }
   box.classList.remove('trascina'); box.classList.add('aperto');
 });
 
@@ -360,42 +360,106 @@ async function aggiornaPC() {
 }
 setInterval(() => { if (scheda === 'pc' && box.classList.contains('aperto')) aggiornaPC(); }, 2000);
 
+// scorciatoie + sezioni clienti (Grezzi, Definitivi, Repertorio: un bottone per cliente, letti dal NAS)
+let sezioneScelta = localStorage.getItem('sezione') || 'Scorciatoie', scorciatoieCache = [], sezioniCache = [];
 async function caricaScorciatoie() {
-  const el = $('#scorciatoie'); el.innerHTML = '';
-  for (const s of await N.scorciatoie()) {
-    const b = document.createElement('button'); b.textContent = s.nome; b.title = s.percorso;
-    b.addEventListener('click', () => N.apri(s.percorso));
-    el.append(b);
+  [scorciatoieCache, sezioniCache] = await Promise.all([N.scorciatoie(), N.sezioni().catch(() => [])]);
+  const nav = $('#sez-schede'); nav.innerHTML = '';
+  const nomi = ['Scorciatoie', ...sezioniCache.map(s => s.nome)];
+  if (!nomi.includes(sezioneScelta)) sezioneScelta = 'Scorciatoie';
+  for (const n of nomi) {
+    const b = document.createElement('button'); b.textContent = n; b.dataset.n = n;
+    b.addEventListener('click', () => { sezioneScelta = n; localStorage.setItem('sezione', n); disegnaSezione(); });
+    nav.append(b);
   }
+  disegnaSezione();
+}
+function bottoneCartella(nome, percorso) {
+  const b = document.createElement('button'); b.textContent = nome; b.title = percorso;
+  b.addEventListener('click', () => N.apri(percorso));
+  return b;
+}
+function disegnaSezione() {
+  document.querySelectorAll('#sez-schede button').forEach(b => b.classList.toggle('attiva', b.dataset.n === sezioneScelta));
+  const el = $('#scorciatoie'), anni = $('#sez-anni'); el.innerHTML = ''; anni.innerHTML = '';
+  const s = sezioniCache.find(x => x.nome === sezioneScelta);
+  el.classList.toggle('clienti', !!s);
+  $('#modifica-sc').hidden = !!s;
+  if (!s) { for (const x of scorciatoieCache || []) el.append(bottoneCartella(x.nome, x.percorso)); return; }
+  for (const a of s.anni) {
+    const b = document.createElement('button'); b.textContent = a; b.classList.toggle('attiva', a === s.anno);
+    b.addEventListener('click', async () => { await N.sezioneAnno(s.nome, a); caricaScorciatoie(); });
+    anni.append(b);
+  }
+  const apriTutta = document.createElement('button'); apriTutta.className = 'link'; apriTutta.textContent = 'apri'; apriTutta.title = s.cartella;
+  apriTutta.addEventListener('click', () => N.apri(s.cartella)); anni.append(apriTutta);
+  if (s.errore || !s.clienti.length) { const v = document.createElement('span'); v.className = 'sez-vuoto'; v.textContent = s.errore || 'Nessuna cartella qui dentro.'; el.append(v); return; }
+  for (const c of s.clienti) el.append(bottoneCartella(c.nome, c.percorso));
 }
 $('#modifica-sc').addEventListener('click', () => N.modificaConfig());
 
 // ---------- app ----------
 function iniziali(n) { return n.split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase(); }
+// cartelle: trascina un'app sopra un'altra (nuova cartella) o sopra una cartella (ci entra); clic sulla cartella per aprirla
+let cartellaAperta = null, ultimaListaApp = [];
+function iconaVoce(a) {
+  let ic;
+  if (a.icona) { ic = document.createElement('img'); ic.src = a.icona; ic.draggable = false; }
+  else { ic = document.createElement('div'); ic.className = 'segnaposto'; ic.textContent = iniziali(a.nome); }
+  return ic;
+}
 function disegnaApp(lista) {
+  ultimaListaApp = lista;
   const el = $('#zona-app'); el.innerHTML = '';
-  lista.forEach(a => {
-    const b = document.createElement('div'); b.className = 'app' + (a.manca ? ' manca' : '');
-    b.title = a.nome + (a.manca ? ' (non trovata)' : '');
+  if (cartellaAperta !== null && !(lista[cartellaAperta] && lista[cartellaAperta].cartella)) cartellaAperta = null;
+  const cart = cartellaAperta !== null ? lista[cartellaAperta] : null;
+  el.classList.toggle('in-cartella', !!cart);
+  if (cart) {
+    const testa = document.createElement('div'); testa.className = 'testa-cartella';
+    const indietro = document.createElement('button'); indietro.className = 'indietro'; indietro.textContent = '‹ App'; indietro.title = 'Torna a tutte le app';
+    indietro.addEventListener('click', () => { cartellaAperta = null; disegnaApp(ultimaListaApp); });
+    const nome = document.createElement('input'); nome.className = 'nome-cartella'; nome.value = cart.nome; nome.maxLength = 40; nome.spellcheck = false; nome.title = 'Clic per cambiare il nome';
+    const salva = async () => { const v = nome.value.trim(); if (v && v !== cart.nome) disegnaApp(await N.app.rinomina(cartellaAperta, v)); };
+    nome.addEventListener('keydown', e => { if (e.key === 'Enter') nome.blur(); if (e.key === 'Escape') { nome.value = cart.nome; nome.blur(); } });
+    nome.addEventListener('blur', salva);
+    const nota = document.createElement('span'); nota.className = 'nota-cartella'; nota.textContent = cart.app.length + (cart.app.length === 1 ? ' app' : ' app');
+    testa.append(indietro, nome, nota);
+    el.append(testa);
+  }
+  const voci = cart ? cart.app : lista;
+  voci.forEach(a => {
+    const id = cart ? cartellaAperta + '.' + a.i : a.i;
+    const b = document.createElement('div'); b.className = 'app' + (a.manca ? ' manca' : '') + (a.cartella ? ' cartella' : '');
     let ic;
-    if (a.icona) { ic = document.createElement('img'); ic.src = a.icona; }
-    else { ic = document.createElement('div'); ic.className = 'segnaposto'; ic.textContent = iniziali(a.nome); }
+    if (a.cartella) {
+      ic = document.createElement('div'); ic.className = 'anteprima';
+      a.app.slice(0, 4).forEach(x => ic.append(iconaVoce(x)));
+      b.title = a.nome + ' · ' + a.app.length + ' app';
+    } else { ic = iconaVoce(a); b.title = a.nome + (a.manca ? ' (non trovata)' : ''); }
     const n = document.createElement('span'); n.textContent = a.nome;
-    const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.title = 'Togli';
-    x.addEventListener('click', async ev => { ev.stopPropagation(); disegnaApp(await N.app.togli(a.i)); });
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕';
+    x.title = cart ? 'Togli dalla cartella (torna tra le app)' : a.cartella ? 'Sciogli la cartella (le app tornano qui)' : 'Togli';
+    x.addEventListener('click', async ev => { ev.stopPropagation(); disegnaApp(await N.app.togli(id)); });
     b.append(ic, n, x);
     b.dataset.i = a.i;
     b.addEventListener('click', () => {
       if (appAppenaSpostata) { appAppenaSpostata = false; return; }   // fine di uno spostamento, non un clic
-      N.app.apri(a.i); b.classList.add('lancia'); setTimeout(() => b.classList.remove('lancia'), 600);
+      if (a.cartella) { cartellaAperta = a.i; disegnaApp(ultimaListaApp); return; }
+      N.app.apri(id); b.classList.add('lancia'); setTimeout(() => b.classList.remove('lancia'), 600);
     });
     tieniPerSpostare(b, el);
     el.append(b);
   });
-  const piu = document.createElement('div'); piu.className = 'app piu'; piu.title = 'Aggiungi un programma';
+  const piu = document.createElement('div'); piu.className = 'app piu'; piu.title = cart ? 'Aggiungi un programma in questa cartella' : 'Aggiungi un programma';
   piu.innerHTML = '<div class="segnaposto">+</div><span>Aggiungi</span>';
-  piu.addEventListener('click', async () => { const l = await N.app.scegli(); if (l) disegnaApp(l); });
+  piu.addEventListener('click', async () => { const l = await N.app.scegli(cartellaAperta); if (l) disegnaApp(l); });
   el.append(piu);
+  if (!cart) {
+    const nc = document.createElement('div'); nc.className = 'app piu nuova-cartella'; nc.title = 'Nuova cartella (oppure trascina un\'app sopra un\'altra)';
+    nc.innerHTML = '<div class="segnaposto"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/></svg></div><span>Cartella</span>';
+    nc.addEventListener('click', async () => { const l = await N.app.cartella('Nuova cartella'); cartellaAperta = l.length - 1; disegnaApp(l); setTimeout(() => { const i = $('.nome-cartella'); if (i) { i.focus(); i.select(); } }, 50); });
+    el.append(nc);
+  }
 }
 async function caricaApp() { disegnaApp(await N.app.lista()); }
 
@@ -406,6 +470,8 @@ function tieniPerSpostare(b, griglia) {
   let mx = 0, my = 0;          // dove sta il puntatore
   let cx = 0, cy = 0, ang = 0; // dove sta disegnata la casella (insegue il puntatore)
   let giro = 0;
+  let bersaglio = null;   // casella su cui si sta per lasciare l'app (diventano una cartella)
+  const segnaUnisci = el => { if (bersaglio === el) return; if (bersaglio) bersaglio.classList.remove('unisci'); bersaglio = el; if (el) el.classList.add('unisci'); };
   // niente trascinamento nativo del browser (icona fantasma col divieto): lo spostamento lo facciamo noi
   b.draggable = false; b.querySelectorAll('img').forEach(i => { i.draggable = false; });
   b.addEventListener('dragstart', e => { e.preventDefault(); e.stopPropagation(); });
@@ -452,8 +518,12 @@ function tieniPerSpostare(b, griglia) {
     mx = e.clientX; my = e.clientY;
     if (!presa) { if (Math.hypot(mx - x0, my - y0) > 6) prendi(); else return; }
     const sotto = document.elementFromPoint(mx, my)?.closest('#zona-app .app:not(.piu):not(.presa)');
-    if (!sotto) return;
+    if (!sotto) { segnaUnisci(null); return; }
     const r = sotto.getBoundingClientRect();
+    // al centro di un'altra casella: si uniscono in una cartella (solo nella griglia principale, un'app e non una cartella)
+    const alCentro = Math.abs(mx - (r.left + r.width / 2)) < r.width * 0.24 && Math.abs(my - (r.top + r.height / 2)) < r.height * 0.3;
+    if (alCentro && cartellaAperta === null && !b.classList.contains('cartella')) { segnaUnisci(sotto); return; }
+    segnaUnisci(null);
     const rif = mx > r.left + r.width / 2 ? sotto.nextSibling : sotto;
     if (rif !== b && b.nextSibling !== rif) {
       const prima = naturale(); sposta(rif); const dopo = naturale();
@@ -469,6 +539,15 @@ function tieniPerSpostare(b, griglia) {
     clearTimeout(timer); timer = null;
     if (!presa) return;
     presa = false; cancelAnimationFrame(giro);
+    const unireCon = bersaglio; segnaUnisci(null);
+    if (unireCon) {
+      appAppenaSpostata = true; setTimeout(() => { appAppenaSpostata = false; }, 400);
+      b.style.transition = 'transform .25s ease, opacity .25s ease'; b.style.transform += ' scale(.4)'; b.style.opacity = '0';
+      griglia.classList.remove('ordino');
+      await new Promise(r => setTimeout(r, 230));
+      disegnaApp(await N.app.unisci(Number(b.dataset.i), Number(unireCon.dataset.i)));
+      return;
+    }
     appAppenaSpostata = true; setTimeout(() => { appAppenaSpostata = false; }, 400);
     // atterra al suo posto con un piccolo rimbalzo
     b.style.transition = 'transform .32s cubic-bezier(.3,1.4,.5,1)';
@@ -477,7 +556,7 @@ function tieniPerSpostare(b, griglia) {
     await new Promise(r => setTimeout(r, 330));
     b.classList.remove('presa'); b.style.transition = '';
     const ordine = [...griglia.querySelectorAll('.app:not(.piu)')].map(x => Number(x.dataset.i));
-    if (ordine.some((v, i) => v !== i)) disegnaApp(await N.app.ordina(ordine));
+    if (ordine.some((v, i) => v !== i)) disegnaApp(await N.app.ordina(ordine, cartellaAperta));
   };
 
   b.addEventListener('pointerdown', e => {

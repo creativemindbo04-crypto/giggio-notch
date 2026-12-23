@@ -13,13 +13,18 @@ contextBridge.exposeInMainWorld('notch', {
   apri: p => ipcRenderer.send('apri', p),
   mostra: p => ipcRenderer.send('mostra', p),
   scorciatoie: () => ipcRenderer.invoke('scorciatoie'),
+  sezioni: () => ipcRenderer.invoke('sezioni'),
+  sezioneAnno: (nome, anno) => ipcRenderer.invoke('sezioni:anno', nome, anno),
   app: {
     lista: () => ipcRenderer.invoke('app:lista'),
     apri: i => ipcRenderer.send('app:apri', i),
-    aggiungi: p => ipcRenderer.invoke('app:aggiungi', p),
+    aggiungi: (p, cart) => ipcRenderer.invoke('app:aggiungi', p, cart),
     togli: i => ipcRenderer.invoke('app:togli', i),
-    ordina: ordine => ipcRenderer.invoke('app:ordina', ordine),
-    scegli: () => ipcRenderer.invoke('app:scegli')
+    unisci: (da, su) => ipcRenderer.invoke('app:unisci', da, su),
+    cartella: nome => ipcRenderer.invoke('app:cartella', nome),
+    rinomina: (cart, nome) => ipcRenderer.invoke('app:rinomina', cart, nome),
+    ordina: (ordine, cart) => ipcRenderer.invoke('app:ordina', ordine, cart),
+    scegli: cart => ipcRenderer.invoke('app:scegli', cart)
   },
   modificaConfig: () => ipcRenderer.send('modifica-config'),
   appunti: {

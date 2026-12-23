@@ -245,38 +245,111 @@ async function iconaApp(a) {
   }
   iconeApp.set(a.percorso, url); return url;
 }
+// le voci si indicano con un numero (app nella griglia) o con "c.j" (app j dentro la cartella c)
+async function voceLista(a, i) { return { ...a, i, icona: a.cartella ? null : await iconaApp(a), manca: a.percorso ? !fs.existsSync(a.percorso) : false }; }
 async function listaApp() {
   const lista = leggiConfig().app || [];
-  return Promise.all(lista.map(async (a, i) => ({ ...a, i, icona: await iconaApp(a), manca: a.percorso ? !fs.existsSync(a.percorso) : false })));
+  return Promise.all(lista.map(async (a, i) => {
+    if (!a.cartella) return voceLista(a, i);
+    return { nome: a.nome, cartella: true, i, app: await Promise.all((a.app || []).map((x, j) => voceLista(x, j))) };
+  }));
+}
+function trovaVoce(c, id) {
+  const [x, y] = String(id).split('.').map(Number);
+  if (y === undefined || isNaN(y)) return { lista: c.app, k: x };
+  const cart = c.app[x];
+  return cart && cart.cartella ? { lista: cart.app || (cart.app = []), k: y, cart: x } : { lista: [], k: -1 };
 }
 ipcMain.handle('app:lista', () => listaApp());
-ipcMain.on('app:apri', (_e, i) => {
-  const a = (leggiConfig().app || [])[i]; if (!a) return;
+ipcMain.on('app:apri', (_e, id) => {
+  const { lista, k } = trovaVoce(leggiConfig(), id); const a = lista[k]; if (!a || a.cartella) return;
   if (a.url) { if (/^https:\/\//i.test(a.url)) shell.openExternal(a.url); }
   else if (a.appid) spawn('explorer.exe', ['shell:AppsFolder\\' + a.appid], { detached: true, stdio: 'ignore' }).unref();
   else shell.openPath(a.percorso);
 });
-ipcMain.handle('app:aggiungi', (_e, percorsi) => {
-  const c = leggiConfig(); c.app = c.app || [];
-  for (const p of percorsi) if (p && !c.app.some(a => a.percorso === p))
-    c.app.push({ nome: path.basename(p).replace(/\.(lnk|exe|url|appref-ms)$/i, ''), percorso: p });
+// percorsi trascinati o scelti: nella griglia o dentro la cartella aperta (cart = numero della cartella)
+function aggiungiPercorsi(c, percorsi, cart) {
+  c.app = c.app || [];
+  const dove = Number.isInteger(cart) && c.app[cart] && c.app[cart].cartella ? (c.app[cart].app = c.app[cart].app || []) : c.app;
+  for (const p of percorsi) if (p && !dove.some(a => a.percorso === p))
+    dove.push({ nome: path.basename(p).replace(/\.(lnk|exe|url|appref-ms|bat)$/i, ''), percorso: p });
+}
+ipcMain.handle('app:aggiungi', (_e, percorsi, cart) => { const c = leggiConfig(); aggiungiPercorsi(c, percorsi || [], cart); salvaConfig(c); return listaApp(); });
+ipcMain.handle('app:ordina', (_e, ordine, cart) => {
+  const c = leggiConfig();
+  const lista = Number.isInteger(cart) ? (c.app[cart] && c.app[cart].cartella ? c.app[cart].app || [] : null) : c.app || [];
+  // deve essere una permutazione esatta degli indici attuali
+  if (!lista || !Array.isArray(ordine) || ordine.length !== lista.length || [...ordine].sort((a, b) => a - b).some((v, i) => v !== i)) return listaApp();
+  const nuova = ordine.map(i => lista[i]);
+  if (Number.isInteger(cart)) c.app[cart].app = nuova; else c.app = nuova;
   salvaConfig(c); return listaApp();
 });
-ipcMain.handle('app:ordina', (_e, ordine) => {
-  const c = leggiConfig(), lista = c.app || [];
-  // deve essere una permutazione esatta degli indici attuali
-  if (!Array.isArray(ordine) || ordine.length !== lista.length || [...ordine].sort((a, b) => a - b).some((v, i) => v !== i)) return listaApp();
-  c.app = ordine.map(i => lista[i]); salvaConfig(c); return listaApp();
+// ✕: un'app nella griglia si toglie; un'app in una cartella torna nella griglia; una cartella si scioglie (le sue app tornano nella griglia)
+ipcMain.handle('app:togli', (_e, id) => {
+  const c = leggiConfig(); const { lista, k, cart } = trovaVoce(c, id);
+  if (!lista[k]) return listaApp();
+  if (cart !== undefined) { const [a] = lista.splice(k, 1); c.app.splice(cart + 1, 0, a); }
+  else if (lista[k].cartella) c.app.splice(k, 1, ...(lista[k].app || []));
+  else lista.splice(k, 1);
+  salvaConfig(c); return listaApp();
 });
-ipcMain.handle('app:togli', (_e, i) => { const c = leggiConfig(); c.app.splice(i, 1); salvaConfig(c); return listaApp(); });
-ipcMain.handle('app:scegli', async () => {
+// app trascinata sopra un'altra app (nuova cartella) o sopra una cartella (ci entra dentro)
+ipcMain.handle('app:unisci', (_e, da, su) => {
+  const c = leggiConfig(), l = c.app || [];
+  if (!Number.isInteger(da) || !Number.isInteger(su) || da === su || !l[da] || !l[su] || l[da].cartella) return listaApp();
+  const voce = l[da];
+  if (l[su].cartella) (l[su].app = l[su].app || []).push(voce);
+  else l[su] = { nome: 'Cartella', cartella: true, app: [l[su], voce] };
+  l.splice(da, 1);
+  salvaConfig(c); return listaApp();
+});
+ipcMain.handle('app:cartella', (_e, nome) => { const c = leggiConfig(); (c.app = c.app || []).push({ nome: String(nome || 'Nuova cartella').slice(0, 40), cartella: true, app: [] }); salvaConfig(c); return listaApp(); });
+ipcMain.handle('app:rinomina', (_e, cart, nome) => {
+  const c = leggiConfig(); nome = String(nome || '').trim().slice(0, 40);
+  if (nome && c.app && c.app[cart] && c.app[cart].cartella) { c.app[cart].nome = nome; salvaConfig(c); }
+  return listaApp();
+});
+ipcMain.handle('app:scegli', async (_e, cart) => {
   const { dialog } = require('electron');
   const r = await dialog.showOpenDialog({ title: 'Scegli un programma', defaultPath: 'C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs',
     filters: [{ name: 'Programmi e collegamenti', extensions: ['exe', 'lnk', 'url', 'bat'] }], properties: ['openFile', 'multiSelections'] });
   if (r.canceled) return null;
-  const c = leggiConfig(); c.app = c.app || [];
-  for (const p of r.filePaths) if (!c.app.some(a => a.percorso === p)) c.app.push({ nome: path.basename(p).replace(/\.(lnk|exe|url|bat)$/i, ''), percorso: p });
-  salvaConfig(c); return listaApp();
+  const c = leggiConfig(); aggiungiPercorsi(c, r.filePaths, cart); salvaConfig(c); return listaApp();
+});
+
+// ---------- sezioni clienti nella scheda File (Grezzi, Definitivi, Repertorio) ----------
+// config.sezioni: [{ nome, percorso }]. "{anno}" nel percorso = una cartella per anno (si sceglie l'anno nel notch)
+const RIFIUTI_SEZIONI = /^([@.#~$]|aa - |zzz|clienti inattivi$)/i;
+const conLimite = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('non risponde')), ms))]);
+async function cartelleDi(p) {
+  const v = await conLimite(fs.promises.readdir(p, { withFileTypes: true }), 5000);
+  return v.filter(d => d.isDirectory() && !RIFIUTI_SEZIONI.test(d.name)).map(d => d.name).sort((a, b) => a.localeCompare(b, 'it', { sensitivity: 'base' }));
+}
+async function anniDi(percorso) {
+  const parti = percorso.split('\\'), k = parti.findIndex(x => x.includes('{anno}'));
+  if (k < 0) return [];
+  const [prima, dopo] = parti[k].split('{anno}');
+  const anni = (await cartelleDi(parti.slice(0, k).join('\\')))
+    .filter(n => n.startsWith(prima) && n.endsWith(dopo)).map(n => n.slice(prima.length, n.length - dopo.length)).filter(n => /^\d{4}$/.test(n));
+  return [...new Set(anni)].sort();
+}
+ipcMain.handle('sezioni', async () => {
+  const c = leggiConfig(), out = [];
+  for (const s of c.sezioni || []) {
+    if (!s || !s.nome || !s.percorso) continue;
+    try {
+      const anni = s.percorso.includes('{anno}') ? await anniDi(s.percorso) : [];
+      let anno = (c.sezioniAnno || {})[s.nome];
+      if (anni.length && !anni.includes(anno)) anno = anni.includes(String(new Date().getFullYear())) ? String(new Date().getFullYear()) : anni[anni.length - 1];
+      const dir = anni.length ? s.percorso.split('{anno}').join(anno) : s.percorso;
+      const clienti = (await cartelleDi(dir)).map(n => ({ nome: n.replace(/^\d{2} - /, ''), percorso: path.join(dir, n) }));
+      out.push({ nome: s.nome, anni, anno: anni.length ? anno : '', cartella: dir, clienti });
+    } catch (e) { out.push({ nome: s.nome, anni: [], anno: '', cartella: s.percorso, clienti: [], errore: 'Cartella non raggiungibile (NAS spento o non collegato?)' }); }
+  }
+  return out;
+});
+ipcMain.handle('sezioni:anno', (_e, nome, anno) => {
+  const c = leggiConfig(); c.sezioniAnno = { ...(c.sezioniAnno || {}), [String(nome)]: String(anno) }; salvaConfig(c); return true;
 });
 
 // ---------- scorciatoie ----------
@@ -777,6 +850,14 @@ app.whenReady().then(() => {
       ventole: [{ id: '/lpc/0/control/0', nome: 'Fan #1', dove: 'Scheda madre', percentuale: 45, giri: 1180, comandabile: true, manuale: false },
                 { id: '/gpu/0/control/0', nome: 'GPU Fan', dove: 'RTX 5060', percentuale: 70, giri: 2100, comandabile: true, manuale: true },
                 { id: '/lpc/0/fan/2', nome: 'Fan #3', dove: 'Scheda madre', giri: 900, comandabile: false }] });
+    // sezioni clienti e cartelle delle app (cartella finta: non tocca config.json)
+    await win.webContents.executeJavaScript("mostraScheda('file'); 1"); await attesa(2500);
+    await win.webContents.executeJavaScript("sezioneScelta = 'Grezzi'; disegnaSezione(); 1"); await attesa(600); await scatta('foto-file-grezzi.png');
+    await win.webContents.executeJavaScript("sezioneScelta = 'Scorciatoie'; disegnaSezione(); mostraScheda('app'); 1"); await attesa(1800);
+    await win.webContents.executeJavaScript("const L = ultimaListaApp.slice(0, 6).map((x, i) => ({ ...x, i })); L.push({ nome: 'Clienti', cartella: true, i: 6, app: ultimaListaApp.slice(6, 9).map((x, j) => ({ ...x, i: j })) }); window.__L = L; cartellaAperta = null; disegnaApp(L); 1");
+    await attesa(800); await scatta('foto-app-cartella.png');
+    await win.webContents.executeJavaScript("cartellaAperta = 6; disegnaApp(window.__L); 1"); await attesa(800); await scatta('foto-app-dentro.png');
+    await win.webContents.executeJavaScript("cartellaAperta = null; 1");
     await win.webContents.executeJavaScript("mostraScheda('pc'); 1"); await attesa(1500); await scatta('foto-pc-ventole.png');
     await win.webContents.executeJavaScript("chiudi(); 1"); await attesa(1500); await scatta('foto-gioco.png');
     riceviSensori({ leggero: true, gioco: null });

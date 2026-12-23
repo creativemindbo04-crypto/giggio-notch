@@ -434,3 +434,40 @@ body.in-gioco *, body.in-gioco *::before, body.in-gioco *::after { animation: no
 #av-x { flex: none; width: 24px; height: 24px; border-radius: 12px; color: var(--tenue); font-size: 11px; opacity: 0; transition: opacity .15s, background .15s; }
 #avviso:hover #av-x { opacity: 1; }
 #av-x:hover { background: var(--vetro2); color: var(--testo); }
+
+/* ---------- scheda File: sezioni clienti (Grezzi, Definitivi, Repertorio) ---------- */
+.riga-sezioni { justify-content: flex-start !important; align-items: center; }
+#sez-schede { display: flex; gap: 2px; margin-left: -8px; }
+#sez-schede button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--tenue); padding: 3px 8px; border-radius: 7px; transition: color .15s, background .15s; }
+#sez-schede button:hover { color: #fff; }
+#sez-schede button.attiva { color: #fff; background: var(--vetro2); }
+#sez-anni { display: flex; gap: 3px; margin-left: auto; align-items: center; }
+#sez-anni button { font-size: 10.5px; font-weight: 600; letter-spacing: 0; text-transform: none; padding: 1px 8px; border-radius: 7px; color: var(--tenue); background: var(--vetro); }
+#sez-anni button:hover { color: #fff; }
+#sez-anni button.attiva { color: #fff; background: rgba(167,139,250,.32); }
+#sez-anni .link { background: none; font-weight: 500; }
+#modifica-sc { margin-left: auto; }
+#sez-anni:not(:empty) + #modifica-sc { margin-left: 4px; }
+#scorciatoie.clienti { max-height: 118px; }
+.sez-vuoto { color: var(--tenue); font-size: 12px; padding: 6px 2px; }
+
+/* ---------- scheda App: cartelle ---------- */
+.app.cartella .anteprima {
+  width: 42px; height: 42px; border-radius: 11px; padding: 4px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3px;
+  background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1);
+}
+.app.cartella .anteprima img { width: 15px; height: 15px; filter: none; }
+.app.cartella .anteprima .segnaposto { width: 15px; height: 15px; border-radius: 4px; font-size: 7px; }
+.app.unisci { background: rgba(167,139,250,.16); box-shadow: 0 0 0 1.5px var(--accento); transform: scale(1.08); transition: transform .2s var(--molla), box-shadow .2s; }
+.app.unisci img, .app.unisci .segnaposto, .app.unisci .anteprima { filter: brightness(1.15); }
+.testa-cartella { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 0 4px 2px; }
+.testa-cartella .indietro { color: var(--tenue); font-size: 12px; padding: 3px 9px; border-radius: 8px; background: var(--vetro); }
+.testa-cartella .indietro:hover { color: #fff; background: var(--vetro2); }
+.nome-cartella {
+  font: 600 14px "Segoe UI Variable Text", "Segoe UI", sans-serif; color: var(--testo); background: transparent;
+  border: 1px solid transparent; border-radius: 7px; padding: 2px 7px; width: 240px; outline: none;
+}
+.nome-cartella:hover { border-color: var(--bordo); }
+.nome-cartella:focus { border-color: rgba(167,139,250,.6); background: var(--vetro); }
+.nota-cartella { color: var(--tenue); font-size: 11.5px; }
+#zona-app.in-cartella { grid-template-rows: 34px; }
