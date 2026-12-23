@@ -130,7 +130,7 @@ N.su('avviso', a => {
   if (!a || (!a.titolo && !a.testo)) return;
   codaAvvisi.push(a);
   if (codaAvvisi.length > 30) codaAvvisi.shift();
-  if (!a.muta) dlin();
+  // suono tolto su richiesta di Giggio (23/12): le notifiche arrivano in silenzio
   if (avvisoOra) contaAltre(); else prossimoAvviso();
 });
 function contaAltre() { const n = codaAvvisi.length; $('#av-altre').hidden = !n; $('#av-altre').textContent = '+' + n; }
@@ -472,6 +472,13 @@ function tieniPerSpostare(b, griglia) {
   let giro = 0;
   let bersaglio = null;   // casella su cui si sta per lasciare l'app (diventano una cartella)
   const segnaUnisci = el => { if (bersaglio === el) return; if (bersaglio) bersaglio.classList.remove('unisci'); bersaglio = el; if (el) el.classList.add('unisci'); };
+  let esce = null;        // il bottone "‹ App" acceso: lasciando qui l'app esce dalla cartella
+  const segnaFuori = el => {
+    if (esce === el) return;
+    if (esce) { esce.classList.remove('esci'); esce.textContent = '‹ App'; }
+    esce = el;
+    if (el) { el.classList.add('esci'); el.textContent = '‹ Lascia qui per toglierla'; }
+  };
   // niente trascinamento nativo del browser (icona fantasma col divieto): lo spostamento lo facciamo noi
   b.draggable = false; b.querySelectorAll('img').forEach(i => { i.draggable = false; });
   b.addEventListener('dragstart', e => { e.preventDefault(); e.stopPropagation(); });
@@ -517,6 +524,14 @@ function tieniPerSpostare(b, griglia) {
   const muovi = e => {
     mx = e.clientX; my = e.clientY;
     if (!presa) { if (Math.hypot(mx - x0, my - y0) > 6) prendi(); else return; }
+    // dentro una cartella: portata su "‹ App" o sopra la griglia, l'app esce dalla cartella
+    if (cartellaAperta !== null) {
+      const indietro = griglia.querySelector('.indietro'), g = griglia.getBoundingClientRect();
+      const r0 = indietro && indietro.getBoundingClientRect();
+      const fuori = my < g.top + 4 || (r0 && my <= r0.bottom + 6) || !!document.elementFromPoint(mx, my)?.closest('.testa-cartella');
+      segnaFuori(fuori ? indietro : null);
+      if (fuori) return;
+    }
     const sotto = document.elementFromPoint(mx, my)?.closest('#zona-app .app:not(.piu):not(.presa)');
     if (!sotto) { segnaUnisci(null); return; }
     const r = sotto.getBoundingClientRect();
@@ -540,6 +555,15 @@ function tieniPerSpostare(b, griglia) {
     if (!presa) return;
     presa = false; cancelAnimationFrame(giro);
     const unireCon = bersaglio; segnaUnisci(null);
+    const uscire = !!esce; segnaFuori(null);
+    if (uscire && cartellaAperta !== null) {
+      appAppenaSpostata = true; setTimeout(() => { appAppenaSpostata = false; }, 400);
+      b.style.transition = 'transform .25s ease, opacity .25s ease'; b.style.transform += ' scale(.4)'; b.style.opacity = '0';
+      griglia.classList.remove('ordino');
+      await new Promise(r => setTimeout(r, 230));
+      disegnaApp(await N.app.togli(cartellaAperta + '.' + b.dataset.i));
+      return;
+    }
     if (unireCon) {
       appAppenaSpostata = true; setTimeout(() => { appAppenaSpostata = false; }, 400);
       b.style.transition = 'transform .25s ease, opacity .25s ease'; b.style.transform += ' scale(.4)'; b.style.opacity = '0';

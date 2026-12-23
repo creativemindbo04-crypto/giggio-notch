@@ -288,7 +288,13 @@ ipcMain.handle('app:ordina', (_e, ordine, cart) => {
 ipcMain.handle('app:togli', (_e, id) => {
   const c = leggiConfig(); const { lista, k, cart } = trovaVoce(c, id);
   if (!lista[k]) return listaApp();
-  if (cart !== undefined) { const [a] = lista.splice(k, 1); c.app.splice(cart + 1, 0, a); }
+  if (cart !== undefined) {
+    // l'app esce e si mette accanto alla cartella; una cartella rimasta vuota sparisce, con una sola app si scioglie
+    const [a] = lista.splice(k, 1), f = c.app[cart];
+    if (f.app.length === 0) c.app.splice(cart, 1, a);
+    else if (f.app.length === 1) c.app.splice(cart, 1, f.app[0], a);
+    else c.app.splice(cart + 1, 0, a);
+  }
   else if (lista[k].cartella) c.app.splice(k, 1, ...(lista[k].app || []));
   else lista.splice(k, 1);
   salvaConfig(c); return listaApp();
@@ -857,6 +863,7 @@ app.whenReady().then(() => {
     await win.webContents.executeJavaScript("const L = ultimaListaApp.slice(0, 6).map((x, i) => ({ ...x, i })); L.push({ nome: 'Clienti', cartella: true, i: 6, app: ultimaListaApp.slice(6, 9).map((x, j) => ({ ...x, i: j })) }); window.__L = L; cartellaAperta = null; disegnaApp(L); 1");
     await attesa(800); await scatta('foto-app-cartella.png');
     await win.webContents.executeJavaScript("cartellaAperta = 6; disegnaApp(window.__L); 1"); await attesa(800); await scatta('foto-app-dentro.png');
+    await win.webContents.executeJavaScript("const ib = document.querySelector('.indietro'); ib.classList.add('esci'); ib.textContent = '‹ Lascia qui per toglierla'; 1"); await attesa(500); await scatta('foto-app-esci.png');
     await win.webContents.executeJavaScript("cartellaAperta = null; 1");
     await win.webContents.executeJavaScript("mostraScheda('pc'); 1"); await attesa(1500); await scatta('foto-pc-ventole.png');
     await win.webContents.executeJavaScript("chiudi(); 1"); await attesa(1500); await scatta('foto-gioco.png');

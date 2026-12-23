@@ -1,7 +1,7 @@
 {
-    "versione":  "2026.12.23.1157",
+    "versione":  "2026.12.23.1618",
     "installatore":  2,
-    "note":  "Cartelle nella scheda App (trascina un\u0027app sopra un\u0027altra) e sezioni di cartelle clienti nella scheda File",
+    "note":  "Notifiche senza suono; app fuori dalla cartella trascinandola su ‹ App",
     "file":  [
                  {
                      "percorso":  "Giggio Notch/aggiorna.js",
@@ -9,7 +9,7 @@
                  },
                  {
                      "percorso":  "Giggio Notch/app.js",
-                     "sha256":  "4d93d1feb96e8f11fb936279bd0e1196cbd441b1cd56af49590ac3c1b350cd7b"
+                     "sha256":  "5291b931614e8f800837fbbabfc0269845ab5a340d9fe91097dd765f8e1d537f"
                  },
                  {
                      "percorso":  "Giggio Notch/avvio-automatico.ps1",
@@ -21,7 +21,7 @@
                  },
                  {
                      "percorso":  "Giggio Notch/index.html",
-                     "sha256":  "ce7f3635c071a93a685d7dcc8572b003f47292313d89b209372743bf5d9ca4af"
+                     "sha256":  "4a52deacfe0a36148f4f5806087ec39785477b730d789a3333f06ca0f179c112"
                  },
                  {
                      "percorso":  "Giggio Notch/installa-sensori.ps1",
@@ -29,7 +29,7 @@
                  },
                  {
                      "percorso":  "Giggio Notch/main.js",
-                     "sha256":  "75fe57c4322cb80661b9809186a8c50a8ce38cca934d94dd140948ae976ef73d"
+                     "sha256":  "2fc8e76e4cd7cef7f77c12dacbea709599860f5b393e64b628ddbc6765d6dcbf"
                  },
                  {
                      "percorso":  "Giggio Notch/musica.ps1",
@@ -57,7 +57,7 @@
                  },
                  {
                      "percorso":  "Giggio Notch/stile.css",
-                     "sha256":  "45ea0be71f2ba84c42363bffb60f525a1e770456b2a8d4fb8440eef5c80e9851"
+                     "sha256":  "0e38c9815fee0f36a38e57ceace086e8d7c18ea69b1ac77ada50e3a1924e70b1"
                  },
                  {
                      "percorso":  "Giggio Cerca/avvia-cerca.ps1",
